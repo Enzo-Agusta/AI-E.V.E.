@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>E.V.E. Smart Glasses</title>
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --panel: #131b2b;
+      --panel-2: #1a2438;
+      --text: #e6edf7;
+      --muted: #93a4bd;
+      --accent: #38bdf8;
+      --danger: #f87171;
+      --border: #26344d;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+    }
+    header {
+      padding: 12px 16px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    header h1 {
+      margin: 0;
+      font-size: 1.05rem;
+    }
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .meta {
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+    .container {
+      width: 100%;
+      max-width: 920px;
+      margin: 0 auto;
+      padding: 12px;
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+    @media (min-width: 820px) {
+      .container {
+        grid-template-columns: 1.35fr 0.9fr;
+        padding: 16px;
+      }
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .chat-log {
+      min-height: 240px;
+      max-height: 55dvh;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .msg {
+      padding: 10px 12px;
+      border-radius: 10px;
+      line-height: 1.45;
+      font-size: 0.95rem;
+      word-wrap: break-word;
+    }
+    .msg.user {
+      background: var(--accent);
+      color: #06101a;
+      align-self: flex-end;
+      max-width: 88%;
+      font-weight: 500;
+    }
+    .msg.eve {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      align-self: flex-start;
+      max-width: 92%;
+    }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    select, input, button {
+      font: inherit;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      padding: 10px 12px;
+    }
+    button {
+      cursor: pointer;
+    }
+    button:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+    .composer {
+      display: flex;
+      gap: 8px;
+    }
+    .composer input {
+      flex: 1;
+      min-width: 0;
+    }
+    button.primary {
+      background: var(--accent);
+      color: #06101a;
+      border: none;
+      font-weight: 600;
+    }
+    button.recording {
+      background: var(--danger);
+      color: #160505;
+      border-color: var(--danger);
+      font-weight: 600;
+    }
+    button.toggle-on {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+    .hud-screen {
+      background: #05080f;
+      border: 1px solid var(--accent);
+      border-radius: 10px;
+      padding: 14px;
+      min-height: 84px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 1.05rem;
+      color: #7dd3fc;
+    }
+    .chunk-list {
+      margin: 0;
+      padding-left: 18px;
+      color: var(--muted);
+      font-size: 0.85rem;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>E.V.E. Web Chat</h1>
+    <div class="header-right">
+      <button type="button" id="ttsToggleBtn" class="toggle-on">🔊 Suara E.V.E.: ON</button>
+      <div class="meta" id="statusBar">Siap</div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="card">
+      <div class="controls">
+        <select id="modeSelect" aria-label="Mode E.V.E.">
+          <option value="INFO">INFO</option>
+          <option value="TRANSLATE">TRANSLATE</option>
+          <option value="SUMMARY">SUMMARY</option>
+        </select>
+        <input id="targetLang" type="text" value="Indonesia" placeholder="Bahasa target" style="max-width: 170px;" />
+      </div>
+
+      <div class="chat-log" id="chatLog">
+        <div class="msg eve">Halo, E.V.E. siap. Mau tanya info, terjemah, atau ringkas apa?</div>
+      </div>
+
+      <form class="composer" id="chatForm">
+        <button type="button" id="micBtn" title="Bicara ke E.V.E.">🎤</button>
+        <input id="promptInput" type="text" placeholder="Ketik atau tekan mic..." autocomplete="off" required />
+        <button class="primary" type="submit" id="sendBtn">Kirim</button>
+      </form>
+    </section>
+
+    <aside class="card">
+      <div class="meta">Simulasi HUD (maks. 32 char)</div>
+      <div class="hud-screen" id="hudScreen">MENUNGGU INPUT...</div>
+      <div class="controls">
+        <button type="button" id="playChunksBtn">Putar Ulang Chunks</button>
+        <button type="button" id="replayVoiceBtn">Bacakan Ulang</button>
+      </div>
+      <ol class="chunk-list" id="chunkList"></ol>
+    </aside>
+  </main>
+
+  <script>
+    const chatLog = document.getElementById("chatLog");
+    const chatForm = document.getElementById("chatForm");
+    const promptInput = document.getElementById("promptInput");
+    const modeSelect = document.getElementById("modeSelect");
+    const targetLang = document.getElementById("targetLang");
+    const sendBtn = document.getElementById("sendBtn");
+    const micBtn = document.getElementById("micBtn");
+    const ttsToggleBtn = document.getElementById("ttsToggleBtn");
+    const statusBar = document.getElementById("statusBar");
+    const hudScreen = document.getElementById("hudScreen");
+    const chunkList = document.getElementById("chunkList");
+    const playChunksBtn = document.getElementById("playChunksBtn");
+    const replayVoiceBtn = document.getElementById("replayVoiceBtn");
+
+    let latestChunks = [];
+    let latestReplyText = "";
+    let playTimer = null;
+    let ttsEnabled = true;
+
+    // --- Text-to-Speech (Suara E.V.E.) ---
+    function guessVoiceLang() {
+      if (modeSelect.value !== "TRANSLATE") return "id-ID";
+      const t = (targetLang.value || "").toLowerCase();
+      if (t.includes("inggris") || t.includes("english")) return "en-US";
+      if (t.includes("jepang") || t.includes("japan")) return "ja-JP";
+      if (t.includes("korea")) return "ko-KR";
+      if (t.includes("mandarin") || t.includes("china") || t.includes("chinese")) return "zh-CN";
+      if (t.includes("arab")) return "ar-SA";
+      return "id-ID";
+    }
+
+    function speakText(text, force = false) {
+      if (!("speechSynthesis" in window)) return;
+      if (!ttsEnabled && !force) return;
+      if (!text) return;
+
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      const lang = guessVoiceLang();
+      utter.lang = lang;
+      utter.rate = 1.03;
+      utter.pitch = 1.0;
+
+      const voices = window.speechSynthesis.getVoices();
+      const matched = voices.find((v) => v.lang.toLowerCase().startsWith(lang.slice(0, 2).toLowerCase()));
+      if (matched) utter.voice = matched;
+
+      window.speechSynthesis.speak(utter);
+    }
+
+    if ("speechSynthesis" in window) {
+      window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
+    }
+
+    ttsToggleBtn.addEventListener("click", () => {
+      ttsEnabled = !ttsEnabled;
+      ttsToggleBtn.textContent = ttsEnabled ? "🔊 Suara E.V.E.: ON" : "🔇 Suara E.V.E.: OFF";
+      ttsToggleBtn.classList.toggle("toggle-on", ttsEnabled);
+      if (!ttsEnabled && "speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+      }
+    });
+
+    replayVoiceBtn.addEventListener("click", () => {
+      if (latestReplyText) speakText(latestReplyText, true);
+    });
+
+    // --- Speech-to-Text (Mic Input) ---
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    let recognition = null;
+    let isRecording = false;
+
+    if (SpeechRecognition) {
+      recognition = new SpeechRecognition();
+      recognition.lang = "id-ID";
+      recognition.interimResults = false;
+      recognition.maxAlternatives = 1;
+
+      recognition.onstart = () => {
+        isRecording = true;
+        micBtn.classList.add("recording");
+        micBtn.textContent = "⏹️";
+        statusBar.textContent = "Mendengarkan...";
+      };
+
+      recognition.onresult = (event) => {
+        const transcript = event.results[0][0].transcript;
+        promptInput.value = transcript;
+        chatForm.requestSubmit();
+      };
+
+      recognition.onerror = (event) => {
+        statusBar.textContent = `Mic error: ${event.error}`;
+      };
+
+      recognition.onend = () => {
+        isRecording = false;
+        micBtn.classList.remove("recording");
+        micBtn.textContent = "🎤";
+        if (statusBar.textContent === "Mendengarkan...") {
+          statusBar.textContent = "Siap";
+        }
+      };
+
+      micBtn.addEventListener("click", () => {
+        if (isRecording) {
+          recognition.stop();
+        } else {
+          if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+          recognition.start();
+        }
+      });
+    } else {
+      micBtn.disabled = true;
+      micBtn.title = "Browser tidak mendukung input suara";
+    }
+
+    // --- Chat & HUD ---
+    function addBubble(text, role) {
+      const div = document.createElement("div");
+      div.className = `msg ${role}`;
+      div.textContent = text;
+      chatLog.appendChild(div);
+      chatLog.scrollTop = chatLog.scrollHeight;
+    }
+
+    function playChunks(chunks) {
+      clearInterval(playTimer);
+      chunkList.innerHTML = "";
+      if (!Array.isArray(chunks) || chunks.length === 0) {
+        hudScreen.textContent = "(kosong)";
+        return;
+      }
+      chunks.forEach((c) => {
+        const li = document.createElement("li");
+        li.textContent = `[${c.length}] ${c}`;
+        chunkList.appendChild(li);
+      });
+
+      let idx = 0;
+      hudScreen.textContent = chunks[0];
+      playTimer = setInterval(() => {
+        idx += 1;
+        if (idx >= chunks.length) {
+          clearInterval(playTimer);
+          return;
+        }
+        hudScreen.textContent = chunks[idx];
+      }, 1100);
+    }
+
+    playChunksBtn.addEventListener("click", () => playChunks(latestChunks));
+
+    chatForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const text = promptInput.value.trim();
+      if (!text) return;
+
+      addBubble(text, "user");
+      promptInput.value = "";
+      sendBtn.disabled = true;
+      statusBar.textContent = "Memproses...";
+
+      try {
+        const res = await fetch("/api/eve", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            text,
+            mode: modeSelect.value,
+            target_lang: targetLang.value.trim() || "Indonesia",
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Gagal memproses pesan.");
+
+        latestReplyText = data.text || "(kosong)";
+        addBubble(latestReplyText, "eve");
+        statusBar.textContent = `${data.mode} • ${data.provider} • ${data.latency_ms} ms`;
+        latestChunks = data.chunks || [];
+        playChunks(latestChunks);
+        speakText(latestReplyText);
+      } catch (err) {
+        addBubble(`Error: ${err.message}`, "eve");
+        statusBar.textContent = "Error";
+      } finally {
+        sendBtn.disabled = false;
+        promptInput.focus();
+      }
+    });
+  </script>
+</body>
+</html>
